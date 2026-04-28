@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OKLCH Color Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:       #7034CA;
+      --accent-dim:   #9B68E0;
+      --accent-glow:  rgba(112, 52, 202, 0.18);
+      --bg:           #0E0D12;
+      --surface:      #16141C;
+      --surface-2:    #1E1B28;
+      --border:       rgba(255,255,255,0.07);
+      --border-hi:    rgba(112, 52, 202, 0.45);
+      --text:         #E8E4F4;
+      --text-mid:     #9A93B0;
+      --text-dim:     #5A5470;
+      --green:        #3ED4A0;
+      --red:          #E05C6A;
+
+      --font-sans:  'DM Sans', sans-serif;
+      --font-mono:  'DM Mono', monospace;
+      --font-serif: 'DM Serif Display', serif;
+      --radius:     10px;
+      --radius-sm:  6px;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px 80px;
+      background-image: radial-gradient(ellipse 60% 40% at 50% -10%, rgba(112,52,202,0.14) 0%, transparent 70%);
+    }
+
+    /* ── Header ── */
+    header { text-align: center; margin-bottom: 40px; animation: fadeUp 0.35s ease both; }
+
+    .wordmark {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-dim);
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+    }
+
+    header p { font-size: 14px; color: var(--text-mid); font-weight: 300; }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    /* ── Tab bar ── */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 14px 20px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: -1px;
+    }
+
+    .tab-btn:hover { color: var(--text-mid); background: rgba(255,255,255,0.02); }
+    .tab-btn.active { color: var(--accent-dim); border-bottom-color: var(--accent); }
+
+    /* ── Tab panels ── */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Swatch ── */
+    .swatch {
+      height: 110px;
+      background: #888;
+      transition: background-color 0.2s ease;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      padding: 12px 16px;
+    }
+
+    .swatch-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.12em;
+    }
+
+    .gamut-badge {
+      position: absolute;
+      top: 12px; right: 14px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(0,0,0,0.35);
+      backdrop-filter: blur(4px);
+      transition: all 0.2s;
+    }
+
+    /* ── Input section ── */
+    .input-section {
+      padding: 24px 28px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 16px;
+    }
+
+    .inputs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+
+    .field label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field label span { color: var(--text-dim); font-size: 10px; }
+
+    .field input[type="number"],
+    .field input[type="text"] {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 500;
+      padding: 10px 12px;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    .field input[type="number"]::-webkit-inner-spin-button,
+    .field input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .field input.error { border-color: var(--red) !important; }
+
+    /* Sliders */
+    .field input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    #rangeL { background: linear-gradient(to right, #111 0%, #fff 100%); }
+    #rangeC { background: linear-gradient(to right, #555 0%, #c060f0 100%); }
+    #rangeH { background: linear-gradient(to right,
+      oklch(0.65 0.22 0), oklch(0.65 0.22 60), oklch(0.65 0.22 120),
+      oklch(0.65 0.22 180), oklch(0.65 0.22 240), oklch(0.65 0.22 300), oklch(0.65 0.22 360)); }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--text);
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 6px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--text);
+      border: 2px solid var(--accent);
+      cursor: pointer;
+    }
+
+    /* Hue bar */
+    .hue-preview {
+      margin-top: 18px;
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(to right,
+        oklch(0.65 0.22 0), oklch(0.65 0.22 45), oklch(0.65 0.22 90),
+        oklch(0.65 0.22 135), oklch(0.65 0.22 180), oklch(0.65 0.22 225),
+        oklch(0.65 0.22 270), oklch(0.65 0.22 315), oklch(0.65 0.22 360));
+      position: relative;
+    }
+
+    .hue-dot {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 8px rgba(0,0,0,0.6);
+      transition: left 0.1s;
+    }
+
+    /* ── Output section ── */
+    .output-section { padding: 20px 28px 24px; }
+
+    .outputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .output-cell {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 14px 12px;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      user-select: none;
+    }
+
+    .output-cell:hover {
+      border-color: var(--border-hi);
+      box-shadow: 0 0 0 1px var(--accent-glow) inset;
+    }
+
+    .output-cell:active { transform: scale(0.98); }
+
+    .out-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .out-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-all;
+      line-height: 1.45;
+    }
+
+    .out-oog { color: var(--red); font-style: italic; }
+
+    .copy-hint {
+      position: absolute;
+      top: 8px; right: 10px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .output-cell:hover .copy-hint { opacity: 1; }
+    .copied-flash { color: var(--green) !important; border-color: var(--green) !important; }
+
+    /* ── Snap button ── */
+    .snap-row {
+      padding: 0 28px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #btnSnap {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid var(--red);
+      color: var(--red);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    #btnSnap.visible { display: flex; }
+    #btnSnap:hover { background: var(--red); color: #fff; box-shadow: 0 0 12px rgba(224,92,106,0.35); }
+    #btnSnap:active { transform: scale(0.97); }
+
+    #snap-note { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); display: none; }
+    #snap-note.visible { display: block; }
+
+    /* ── Format picker (tab 2) ── */
+    .format-picker {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .fmt-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .fmt-btn:hover { border-color: var(--border-hi); color: var(--text-mid); }
+    .fmt-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent-dim); }
+
+    .fmt-panel { display: none; }
+    .fmt-panel.active { display: block; }
+
+    /* OKLCH output in tab 2 */
+    #rev-outputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* ── Parse error ── */
+    .parse-error {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--red);
+      margin-top: 10px;
+      min-height: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 28px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+      text-align: center;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 540px) {
+      .inputs-row, .outputs-grid, #rev-outputs-grid { grid-template-columns: 1fr; }
+      header h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">Color Lab · DevHub</div>
+  <h1>OKLCH Converter</h1>
+  <p>Convert between OKLCH and HSL, HEX &amp; RGB</p>
+</header>
+
+<div class="card">
+
+  <!-- Tab bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tabBtn1" onclick="switchTab(1)">
+      OKLCH &rarr; sRGB
+    </button>
+    <button class="tab-btn" id="tabBtn2" onclick="switchTab(2)">
+      sRGB &rarr; OKLCH
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TAB 1 · OKLCH → sRGB
+  ══════════════════════════════════════ -->
+  <div class="tab-panel active" id="panel1">
+
+    <div class="swatch" id="swatch1">
+      <span class="swatch-label" id="swatchLabel1">oklch(0.65 0.22 270)</span>
+      <span class="gamut-badge" id="gamutBadge1">sRGB</span>
+    </div>
+
+    <div class="input-section">
+      <div class="section-label">OKLCH Input</div>
+      <div class="inputs-row">
+        <div class="field">
+          <label for="inL">L <span>0 – 1</span></label>
+          <input type="number" id="inL" min="0" max="1"   step="0.001" value="0.65" />
+          <input type="range"  id="rangeL" min="0" max="1"   step="0.001" value="0.65" />
+        </div>
+        <div class="field">
+          <label for="inC">C <span>0 – 0.4</span></label>
+          <input type="number" id="inC" min="0" max="0.4" step="0.001" value="0.22" />
+          <input type="range"  id="rangeC" min="0" max="0.4" step="0.001" value="0.22" />
+        </div>
+        <div class="field">
+          <label for="inH">H <span>0 – 360°</span></label>
+          <input type="number" id="inH" min="0" max="360" step="0.1"   value="270"  />
+          <input type="range"  id="rangeH" min="0" max="360" step="0.1"   value="270"  />
+        </div>
+      </div>
+      <div class="hue-preview"><div class="hue-dot" id="hueDot1"></div></div>
+    </div>
+
+    <div class="output-section">
+      <div class="section-label">Converted Values
+        <span style="color:var(--text-dim);font-size:9px;letter-spacing:0.08em">— click to copy</span>
+      </div>
+      <div class="outputs-grid">
+        <div class="output-cell" id="cellHSL" onclick="copyCell('cellHSL','outHSL')">
+          <div class="out-label">HSL</div>
+          <div class="out-value" id="outHSL">—</div>
+          <span class="copy-hint">Copy</span>
+        </div>
+        <div class="output-cell" id="cellHEX" onclick="copyCell('cellHEX','outHEX')">
+          <div class="out-label">HEX</div>
+          <div class="out-value" id="outHEX">—</div>
+          <span class="copy-hint">Copy</span>
+        </div>
+        <div class="output-cell" id="cellRGB" onclick="copyCell('cellRGB','outRGB')">
+          <div class="out-label">RGB</div>
+          <div class="out-value" id="outRGB">—</div>
+          <span class="copy-hint">Copy</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="snap-row">
+      <button id="btnSnap" onclick="snapToSRGB()">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M6 1v2M6 9v2M1 6h2M9 6h2M2.93 2.93l1.41 1.41M7.66 7.66l1.41 1.41M2.93 9.07l1.41-1.41M7.66 4.34l1.41-1.41"
+                stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+        Snap to sRGB
+      </button>
+      <span id="snap-note">C reduced from <span id="snap-from">—</span> &rarr; <span id="snap-to">—</span></span>
+    </div>
+
+  </div><!-- /panel1 -->
+
+  <!-- ══════════════════════════════════════
+       TAB 2 · sRGB → OKLCH
+  ══════════════════════════════════════ -->
+  <div class="tab-panel" id="panel2">
+
+    <div class="swatch" id="swatch2">
+      <span class="swatch-label" id="swatchLabel2">#7034CA</span>
+    </div>
+
+    <div class="input-section">
+      <div class="section-label">Input Format</div>
+
+      <div class="format-picker">
+        <button class="fmt-btn active" id="fmtBtnHex" onclick="switchFormat('hex')">HEX</button>
+        <button class="fmt-btn"        id="fmtBtnRgb" onclick="switchFormat('rgb')">RGB</button>
+        <button class="fmt-btn"        id="fmtBtnHsl" onclick="switchFormat('hsl')">HSL</button>
+      </div>
+
+      <!-- HEX -->
+      <div class="fmt-panel active" id="fmtPanel-hex">
+        <div class="field">
+          <label for="inHex">Hex Value <span>#RRGGBB</span></label>
+          <input type="text" id="inHex" placeholder="#7034CA" maxlength="7" spellcheck="false" />
+        </div>
+      </div>
+
+      <!-- RGB -->
+      <div class="fmt-panel" id="fmtPanel-rgb">
+        <div class="inputs-row">
+          <div class="field">
+            <label for="inR">R <span>0 – 255</span></label>
+            <input type="number" id="inR" min="0" max="255" step="1" value="112" />
+          </div>
+          <div class="field">
+            <label for="inG">G <span>0 – 255</span></label>
+            <input type="number" id="inG" min="0" max="255" step="1" value="52" />
+          </div>
+          <div class="field">
+            <label for="inB2">B <span>0 – 255</span></label>
+            <input type="number" id="inB2" min="0" max="255" step="1" value="202" />
+          </div>
+        </div>
+      </div>
+
+      <!-- HSL -->
+      <div class="fmt-panel" id="fmtPanel-hsl">
+        <div class="inputs-row">
+          <div class="field">
+            <label for="inHS">H <span>0 – 360°</span></label>
+            <input type="number" id="inHS" min="0" max="360" step="0.1" value="270" />
+          </div>
+          <div class="field">
+            <label for="inSS">S <span>0 – 100%</span></label>
+            <input type="number" id="inSS" min="0" max="100" step="0.1" value="60" />
+          </div>
+          <div class="field">
+            <label for="inLS">L <span>0 – 100%</span></label>
+            <input type="number" id="inLS" min="0" max="100" step="0.1" value="50" />
+          </div>
+        </div>
+      </div>
+
+      <div class="parse-error" id="parseError"></div>
+    </div>
+
+    <div class="output-section">
+      <div class="section-label">OKLCH Output
+        <span style="color:var(--text-dim);font-size:9px;letter-spacing:0.08em">— click to copy</span>
+      </div>
+
+      <div id="rev-outputs-grid">
+        <div class="output-cell" id="revCellL" onclick="copyCell('revCellL','revOutL')">
+          <div class="out-label">L — Lightness</div>
+          <div class="out-value" id="revOutL">—</div>
+          <span class="copy-hint">Copy</span>
+        </div>
+        <div class="output-cell" id="revCellC" onclick="copyCell('revCellC','revOutC')">
+          <div class="out-label">C — Chroma</div>
+          <div class="out-value" id="revOutC">—</div>
+          <span class="copy-hint">Copy</span>
+        </div>
+        <div class="output-cell" id="revCellH" onclick="copyCell('revCellH','revOutH')">
+          <div class="out-label">H — Hue</div>
+          <div class="out-value" id="revOutH">—</div>
+          <span class="copy-hint">Copy</span>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="output-cell" id="revCellFull" onclick="copyCell('revCellFull','revOutFull')">
+          <div class="out-label">OKLCH String</div>
+          <div class="out-value" id="revOutFull">—</div>
+          <span class="copy-hint">Copy</span>
+        </div>
+      </div>
+
+      <div class="hue-preview" style="margin-top:16px;">
+        <div class="hue-dot" id="hueDot2"></div>
+      </div>
+    </div>
+
+  </div><!-- /panel2 -->
+
+</div><!-- /card -->
+
+<footer>OKLCH &harr; OKLab &harr; Linear sRGB &harr; sRGB &middot; All math performed in-browser</footer>
+
+<script>
+  /* ════════════════════════════════════════
+     COLOUR MATH
+  ════════════════════════════════════════ */
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function clamp255(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+  function toHex(v) { return v.toString(16).padStart(2, '0').toUpperCase(); }
+
+  /* ── Forward: OKLCH → sRGB ── */
+  function oklchToOklab(L, C, H) {
+    const hr = (H * Math.PI) / 180;
+    return { L, a: C * Math.cos(hr), b: C * Math.sin(hr) };
+  }
+
+  function oklabToLinearRGB(lab) {
+    const L = lab.L, a = lab.a, b = lab.b;
+    const l_ = L + 0.3963377774*a + 0.2158037573*b;
+    const m_ = L - 0.1055613458*a - 0.0638541728*b;
+    const s_ = L - 0.0894841775*a - 1.2914855480*b;
+    const l = l_*l_*l_, m = m_*m_*m_, s = s_*s_*s_;
+    return {
+      r:  4.0767416621*l - 3.3077115913*m + 0.2309699292*s,
+      g: -1.2684380046*l + 2.6097574011*m - 0.3413193965*s,
+      b: -0.0041960863*l - 0.7034186147*m + 1.7076147010*s
+    };
+  }
+
+  function linearToSRGB(c) {
+    return c <= 0.0031308 ? 12.92*c : 1.055*Math.pow(c, 1/2.4) - 0.055;
+  }
+
+  function oklchToSRGB(L, C, H) {
+    const lin = oklabToLinearRGB(oklchToOklab(L, C, H));
+    const inGamut = lin.r >= -0.001 && lin.r <= 1.001
+                 && lin.g >= -0.001 && lin.g <= 1.001
+                 && lin.b >= -0.001 && lin.b <= 1.001;
+    return {
+      r: Math.round(clamp01(linearToSRGB(lin.r)) * 255),
+      g: Math.round(clamp01(linearToSRGB(lin.g)) * 255),
+      b: Math.round(clamp01(linearToSRGB(lin.b)) * 255),
+      inGamut
+    };
+  }
+
+  /* ── Reverse: sRGB → OKLCH ── */
+  function sRGBToLinear(c) {
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+
+  function linearRGBToOklab(r, g, b) {
+    const l = 0.4122214708*r + 0.5363325363*g + 0.0514459929*b;
+    const m = 0.2119034982*r + 0.6806995451*g + 0.1073969566*b;
+    const s = 0.0883024619*r + 0.2817188376*g + 0.6299787005*b;
+    const l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+    return {
+      L:  0.2104542553*l_ + 0.7936177850*m_ - 0.0040720468*s_,
+      a:  1.9779984951*l_ - 2.4285922050*m_ + 0.4505937099*s_,
+      b:  0.0259040371*l_ + 0.7827717662*m_ - 0.8086757660*s_
+    };
+  }
+
+  function rgbToOklch(r, g, b) {
+    const rL = sRGBToLinear(r / 255);
+    const gL = sRGBToLinear(g / 255);
+    const bL = sRGBToLinear(b / 255);
+    const lab = linearRGBToOklab(rL, gL, bL);
+    const C = Math.sqrt(lab.a*lab.a + lab.b*lab.b);
+    let H = Math.atan2(lab.b, lab.a) * (180 / Math.PI);
+    if (H < 0) H += 360;
+    return { L: lab.L, C, H };
+  }
+
+  /* ── HSL ↔ RGB ── */
+  function hslToRgb(h, s, l) {
+    s /= 100; l /= 100;
+    const k = n => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return {
+      r: Math.round(f(0) * 255),
+      g: Math.round(f(8) * 255),
+      b: Math.round(f(4) * 255)
+    };
+  }
+
+  function rgbToHSL(r, g, b) {
+    const rn = r/255, gn = g/255, bn = b/255;
+    const max = Math.max(rn,gn,bn), min = Math.min(rn,gn,bn);
+    const l = (max + min) / 2;
+    if (max === min) return { h: 0, s: 0, l: Math.round(l*100) };
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h;
+    switch (max) {
+      case rn: h = ((gn-bn)/d + (gn<bn?6:0)) / 6; break;
+      case gn: h = ((bn-rn)/d + 2) / 6; break;
+      default: h = ((rn-gn)/d + 4) / 6;
+    }
+    return { h: Math.round(h*360), s: Math.round(s*100), l: Math.round(l*100) };
+  }
+
+  /* ── HEX parser ── */
+  function parseHex(raw) {
+    const hex = raw.trim().replace(/^#/, '');
+    if (!/^[0-9A-Fa-f]{6}$/.test(hex)) return null;
+    return {
+      r: parseInt(hex.slice(0,2), 16),
+      g: parseInt(hex.slice(2,4), 16),
+      b: parseInt(hex.slice(4,6), 16)
+    };
+  }
+
+  /* ════════════════════════════════════════
+     TAB SWITCHING
+  ════════════════════════════════════════ */
+  function switchTab(n) {
+    document.getElementById('panel1').classList.toggle('active', n === 1);
+    document.getElementById('panel2').classList.toggle('active', n === 2);
+    document.getElementById('tabBtn1').classList.toggle('active', n === 1);
+    document.getElementById('tabBtn2').classList.toggle('active', n === 2);
+  }
+
+  /* ════════════════════════════════════════
+     FORMAT SWITCHING (tab 2)
+  ════════════════════════════════════════ */
+  let activeFormat = 'hex';
+
+  function switchFormat(fmt) {
+    activeFormat = fmt;
+    ['hex','rgb','hsl'].forEach(function(f) {
+      document.getElementById('fmtPanel-' + f).classList.toggle('active', f === fmt);
+      document.getElementById('fmtBtn' + f.charAt(0).toUpperCase() + f.slice(1))
+              .classList.toggle('active', f === fmt);
+    });
+    document.getElementById('parseError').textContent = '';
+    updateReverse();
+  }
+
+  /* ════════════════════════════════════════
+     TAB 1 · OKLCH → sRGB
+  ════════════════════════════════════════ */
+  var inL    = document.getElementById('inL');
+  var inC    = document.getElementById('inC');
+  var inH    = document.getElementById('inH');
+  var rangeL = document.getElementById('rangeL');
+  var rangeC = document.getElementById('rangeC');
+  var rangeH = document.getElementById('rangeH');
+  var btnSnap  = document.getElementById('btnSnap');
+  var snapNote = document.getElementById('snap-note');
+  var snapFrom = document.getElementById('snap-from');
+  var snapTo   = document.getElementById('snap-to');
+
+  function wireSlider(num, rng) {
+    num.addEventListener('input', function() { rng.value = num.value; updateForward(); });
+    rng.addEventListener('input', function() { num.value = rng.value; updateForward(); });
+  }
+
+  wireSlider(inL, rangeL);
+  wireSlider(inC, rangeC);
+  wireSlider(inH, rangeH);
+
+  function findGamutBoundaryC(L, H) {
+    var lo = 0, hi = parseFloat(inC.value);
+    if (oklchToSRGB(L, hi, H).inGamut) return hi;
+    for (var i = 0; i < 30; i++) {
+      var mid = (lo + hi) / 2;
+      if (oklchToSRGB(L, mid, H).inGamut) lo = mid; else hi = mid;
+      if (hi - lo < 0.0001) break;
+    }
+    return parseFloat(lo.toFixed(4));
+  }
+
+  function snapToSRGB() {
+    var L    = parseFloat(inL.value) || 0;
+    var H    = parseFloat(inH.value) || 0;
+    var orig = parseFloat(inC.value) || 0;
+    var safe = findGamutBoundaryC(L, H);
+    inC.value = rangeC.value = safe;
+    snapFrom.textContent = orig.toFixed(4);
+    snapTo.textContent   = safe.toFixed(4);
+    snapNote.classList.add('visible');
+    updateForward();
+  }
+
+  function setOut(id, val, oog) {
+    var el = document.getElementById(id);
+    el.textContent = oog ? val + ' \u26A0' : val;
+    el.className = 'out-value' + (oog ? ' out-oog' : '');
+  }
+
+  function updateForward() {
+    var L = parseFloat(inL.value) || 0;
+    var C = parseFloat(inC.value) || 0;
+    var H = parseFloat(inH.value) || 0;
+
+    var result = oklchToSRGB(L, C, H);
+    var r = result.r, g = result.g, b = result.b, inGamut = result.inGamut;
+
+    document.getElementById('swatch1').style.backgroundColor = 'oklch(' + L + ' ' + C + ' ' + H + ')';
+    document.getElementById('swatchLabel1').textContent =
+      'oklch(' + L.toFixed(3) + ' ' + C.toFixed(3) + ' ' + H.toFixed(1) + ')';
+
+    var badge = document.getElementById('gamutBadge1');
+    if (inGamut) {
+      badge.textContent = 'sRGB \u2713';
+      badge.style.color = 'rgba(62,212,160,0.9)';
+      btnSnap.classList.remove('visible');
+      snapNote.classList.remove('visible');
+    } else {
+      badge.textContent = 'Out of sRGB';
+      badge.style.color = 'rgba(224,92,106,0.9)';
+      btnSnap.classList.add('visible');
+    }
+
+    document.getElementById('hueDot1').style.left = ((H / 360) * 100) + '%';
+
+    var hsl = rgbToHSL(r, g, b);
+    setOut('outHSL', 'hsl(' + hsl.h + ', ' + hsl.s + '%, ' + hsl.l + '%)', !inGamut);
+    setOut('outHEX', '#' + toHex(r) + toHex(g) + toHex(b), !inGamut);
+    setOut('outRGB', 'rgb(' + r + ', ' + g + ', ' + b + ')', !inGamut);
+  }
+
+  /* ════════════════════════════════════════
+     TAB 2 · sRGB → OKLCH
+  ════════════════════════════════════════ */
+  ['inHex','inR','inG','inB2','inHS','inSS','inLS'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateReverse);
+  });
+
+  function clearRevOutputs() {
+    ['revOutL','revOutC','revOutH','revOutFull'].forEach(function(id) {
+      document.getElementById(id).textContent = '\u2014';
+    });
+    document.getElementById('swatch2').style.backgroundColor = '#333';
+    document.getElementById('swatchLabel2').textContent = '';
+    document.getElementById('hueDot2').style.left = '0%';
+  }
+
+  function updateReverse() {
+    var r, g, b;
+    var errEl = document.getElementById('parseError');
+    errEl.textContent = '';
+
+    if (activeFormat === 'hex') {
+      var raw = document.getElementById('inHex').value;
+      var parsed = parseHex(raw);
+      if (!parsed) {
+        if (raw.trim().length > 0) {
+          errEl.textContent = 'Enter a valid hex value — e.g. #7034CA';
+          document.getElementById('inHex').classList.add('error');
+        }
+        clearRevOutputs();
+        return;
+      }
+      document.getElementById('inHex').classList.remove('error');
+      r = parsed.r; g = parsed.g; b = parsed.b;
+
+    } else if (activeFormat === 'rgb') {
+      var rv = parseFloat(document.getElementById('inR').value);
+      var gv = parseFloat(document.getElementById('inG').value);
+      var bv = parseFloat(document.getElementById('inB2').value);
+      if (isNaN(rv) || isNaN(gv) || isNaN(bv)) { clearRevOutputs(); return; }
+      r = clamp255(rv); g = clamp255(gv); b = clamp255(bv);
+
+    } else {
+      var hv = parseFloat(document.getElementById('inHS').value);
+      var sv = parseFloat(document.getElementById('inSS').value);
+      var lv = parseFloat(document.getElementById('inLS').value);
+      if (isNaN(hv) || isNaN(sv) || isNaN(lv)) { clearRevOutputs(); return; }
+      var rgb = hslToRgb(
+        Math.max(0, Math.min(360, hv)),
+        Math.max(0, Math.min(100, sv)),
+        Math.max(0, Math.min(100, lv))
+      );
+      r = rgb.r; g = rgb.g; b = rgb.b;
+    }
+
+    document.getElementById('swatch2').style.backgroundColor = 'rgb(' + r + ',' + g + ',' + b + ')';
+    document.getElementById('swatchLabel2').textContent =
+      activeFormat === 'hex'
+        ? '#' + toHex(r) + toHex(g) + toHex(b)
+        : 'rgb(' + r + ', ' + g + ', ' + b + ')';
+
+    var oklch = rgbToOklch(r, g, b);
+    var L = oklch.L, C = oklch.C, H = oklch.H;
+
+    document.getElementById('revOutL').textContent    = L.toFixed(4);
+    document.getElementById('revOutC').textContent    = C.toFixed(4);
+    document.getElementById('revOutH').textContent    = H.toFixed(2) + '\u00B0';
+    document.getElementById('revOutFull').textContent =
+      'oklch(' + L.toFixed(4) + ' ' + C.toFixed(4) + ' ' + H.toFixed(2) + ')';
+
+    document.getElementById('hueDot2').style.left = ((H / 360) * 100) + '%';
+  }
+
+  /* ════════════════════════════════════════
+     COPY TO CLIPBOARD
+  ════════════════════════════════════════ */
+  function copyCell(cellId, valueId) {
+    var raw = document.getElementById(valueId).textContent;
+    var text = raw.replace(' \u26A0','').replace('\u00B0','').trim();
+    navigator.clipboard.writeText(text).then(function() {
+      var cell = document.getElementById(cellId);
+      cell.classList.add('copied-flash');
+      cell.querySelector('.copy-hint').textContent = 'Copied!';
+      setTimeout(function() {
+        cell.classList.remove('copied-flash');
+        cell.querySelector('.copy-hint').textContent = 'Copy';
+      }, 1400);
+    });
+  }
+
+  /* ── Init ── */
+  updateForward();
+  updateReverse();
+</script>
+</body>
+</html>
